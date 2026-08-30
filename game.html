@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三体游戏 · 正在启动</title>
+<style>
+  :root{
+    --bg:#010207;
+    --fg:#e9e6df;
+    --fg-dim:#878d99;
+    --fg-faint:#565d6a;
+    --line:rgba(255,255,255,.08);
+    --warn:#b87a68;
+    --radius:12px;
+    --font-cn:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+    --font-mono:"Consolas","SF Mono","Cascadia Code",ui-monospace,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:var(--font-cn);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+  }
+
+  .back-btn{
+    margin-top:46px;padding:13px 46px;font-size:14px;letter-spacing:.3em;text-indent:.3em;
+    color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:var(--radius);
+    cursor:pointer;font-family:var(--font-cn);
+    transition:border-color .4s,background .4s;
+  }
+  .back-btn:hover{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.035)}
+  .back-btn:active{background:rgba(255,255,255,.08)}
+
+  /* ---------- 启动序列 ---------- */
+  .boot{
+    position:fixed;inset:0;z-index:20;background:transparent;
+    opacity:0;pointer-events:none;transition:opacity .5s ease;
+  }
+  .boot.show{opacity:1;pointer-events:auto}
+  .bscreen{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:0 24px;
+    background:rgba(1,2,6,.97);
+    opacity:0;pointer-events:none;transition:opacity .55s ease;
+  }
+  .bscreen.active{opacity:1;pointer-events:auto}
+
+  /* Logo */
+  .s-logo .logo-main{
+    font-size:clamp(30px,6.5vw,60px);font-weight:700;letter-spacing:.3em;text-indent:.3em;
+    color:var(--fg);font-family:var(--font-mono);transition:opacity .5s ease;
+  }
+  .s-logo .logo-sub{
+    margin-top:18px;font-size:11px;letter-spacing:.6em;text-indent:.6em;
+    color:var(--fg-faint);font-family:var(--font-mono);transition:opacity .5s ease;
+  }
+
+  /* 登录 */
+  .s-login .login-box{
+    width:min(360px,88vw);padding:34px 30px;border:1px solid var(--line);border-radius:var(--radius);
+    background:rgba(255,255,255,.02);text-align:left;
+  }
+  .s-login .login-title{font-size:15px;letter-spacing:.24em;text-indent:.24em;color:var(--fg);margin-bottom:26px;text-align:center}
+  .s-login .field{margin-bottom:16px}
+  .s-login .field label{display:block;font-size:11px;letter-spacing:.14em;color:var(--fg-faint);margin-bottom:7px}
+  .s-login .input{
+    height:40px;border:1px solid var(--line);border-radius:6px;padding:0 14px;
+    display:flex;align-items:center;font-family:var(--font-mono);font-size:13px;color:var(--fg);letter-spacing:.08em;
+  }
+  .s-login .cursor{display:inline-block;width:1px;height:14px;background:var(--fg);margin-left:1px;animation:cursorBlink 1s steps(1) infinite}
+  .s-login .login-status{margin-top:22px;text-align:center;font-size:13px;letter-spacing:.18em;color:var(--fg-dim);font-family:var(--font-mono);transition:color .4s}
+  .s-login .login-status.ok{color:#7fbf8a}
+
+  /* 连接 */
+  .s-loading .load-title{font-size:15px;letter-spacing:.2em;color:var(--fg);margin-bottom:28px}
+  .boot-bar{width:min(320px,70vw);height:2px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+  .boot-fill{height:100%;width:0;background:linear-gradient(90deg,rgba(255,255,255,.18),var(--fg));border-radius:999px}
+  .boot-status{margin-top:14px;font-size:11px;letter-spacing:.2em;color:var(--fg-faint);font-family:var(--font-mono);min-height:16px}
+
+  /* 主菜单 */
+  .s-menu{
+    background:
+      linear-gradient(rgba(1,2,6,.45), rgba(1,2,6,.45)),
+      url('assets/bg-menu.png') center/cover no-repeat;
+  }
+  .s-menu .menu-title{
+    font-size:clamp(48px,9vw,84px);font-weight:700;letter-spacing:.12em;color:var(--fg);margin-bottom:10px;
+    text-shadow:0 2px 30px rgba(0,0,0,.85);
+  }
+  .s-menu .menu-sub{
+    font-family:var(--font-mono);font-size:12px;letter-spacing:.5em;text-indent:.5em;
+    color:var(--fg-dim);
+    text-shadow:0 1px 10px rgba(0,0,0,.85);
+  }
+  .s-menu .menu-divider{
+    width:min(240px,52vw);height:1px;margin:30px auto 34px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);
+  }
+  .menu-list{list-style:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .menu-list li{
+    position:relative;font-size:16px;letter-spacing:.34em;text-indent:.34em;color:var(--fg-dim);
+    padding:13px 52px;cursor:pointer;
+    transition:color .3s,text-shadow .3s,transform .3s;
+    text-shadow:0 1px 14px rgba(0,0,0,.85);
+  }
+  .menu-list li:hover{
+    color:var(--fg);transform:translateX(4px);
+    text-shadow:0 0 18px rgba(255,255,255,.35),0 1px 14px rgba(0,0,0,.85);
+  }
+  .menu-list li.active{color:var(--fg)}
+  .menu-list li.active::before{content:"▸";position:absolute;left:-24px;color:var(--warn);animation:breathe 2.8s ease-in-out infinite}
+  .menu-hint{margin-top:26px;font-size:12px;letter-spacing:.16em;color:var(--warn);min-height:18px;opacity:0;transition:opacity .3s;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  .menu-hint.show{opacity:1}
+  .s-menu .menu-version{
+    position:absolute;bottom:26px;left:0;right:0;
+    font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--fg-faint);
+    text-shadow:0 1px 8px rgba(0,0,0,.8);
+  }
+
+  /* 地图加载（卡住） */
+  .s-map .map-title{font-size:15px;letter-spacing:.2em;color:var(--fg);margin-bottom:28px}
+  .map-percent{margin-top:14px;font-size:12px;letter-spacing:.2em;color:var(--fg-dim);font-family:var(--font-mono)}
+  .map-error{margin-top:34px;opacity:0;transform:translateY(10px);transition:opacity .7s,transform .7s}
+  .map-error.show{opacity:1;transform:none}
+  .map-error .err-title{font-size:21px;letter-spacing:.2em;color:var(--warn);font-weight:700;margin-bottom:14px}
+  .map-error .err-code{font-size:11px;letter-spacing:.16em;color:var(--fg-dim);font-family:var(--font-mono);margin-bottom:10px}
+  .map-error .err-sub{font-size:12px;letter-spacing:.1em;color:var(--fg-faint);line-height:1.9}
+  .map-actions{margin-top:40px;display:flex;gap:16px;opacity:0;pointer-events:none;transition:opacity .6s .3s}
+  .map-actions.show{opacity:1;pointer-events:auto}
+  .map-actions .back-btn{margin-top:0}
+
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes cursorBlink{0%,100%{opacity:1}50%{opacity:0}}
+
+  @media (orientation:landscape) and (max-height:500px){
+    .s-menu .menu-title{font-size:clamp(26px,6vw,44px);margin-bottom:4px}
+    .s-menu .menu-divider{margin:14px auto 16px}
+    .menu-list li{padding:7px 42px;font-size:14px}
+    .menu-hint{margin-top:12px}
+    .s-menu .menu-version{bottom:12px}
+  }
+</style>
+</head>
+<body>
+  <div class="boot" id="boot">
+    <div class="bscreen s-logo" id="sLogo">
+      <div class="logo-main">ETO GAMES</div>
+      <div class="logo-sub">PRESENTS</div>
+    </div>
+
+    <div class="bscreen s-login" id="sLogin">
+      <div class="login-box">
+        <div class="login-title">V-SUIT 账户登录</div>
+        <div class="field">
+          <label>账号</label>
+          <div class="input"><span id="loginUser"></span><span class="cursor"></span></div>
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <div class="input"><span id="loginPwd"></span></div>
+        </div>
+        <div class="login-status" id="loginStatus">准备登录…</div>
+      </div>
+    </div>
+
+    <div class="bscreen s-loading" id="sLoading">
+      <div class="load-title">正在连接三体世界</div>
+      <div class="boot-bar"><div class="boot-fill" id="bootFill"></div></div>
+      <div class="boot-status" id="bootStatus">正在连接…</div>
+    </div>
+
+    <div class="bscreen s-menu" id="sMenu">
+      <div class="menu-title">三体游戏</div>
+      <div class="menu-sub">THREE-BODY GAME</div>
+      <div class="menu-divider"></div>
+      <ul class="menu-list">
+        <li class="active" data-act="start">开始游戏</li>
+        <li data-act="continue">继续</li>
+        <li data-act="settings">设置</li>
+        <li data-act="quit">退出</li>
+      </ul>
+      <div class="menu-hint" id="menuHint"></div>
+      <div class="menu-version">VER 2.0.137 · 文明 #184</div>
+    </div>
+
+    <div class="bscreen s-map" id="sMap">
+      <div class="map-title">正在进入第 184 号文明</div>
+      <div class="boot-bar"><div class="boot-fill" id="mapFill"></div></div>
+      <div class="map-percent" id="mapPercent">0%</div>
+      <div class="map-error" id="mapError">
+        <div class="err-title">无法进入地图</div>
+        <div class="err-code">错误 1379 · 监听员警告</div>
+        <div class="err-sub">不要回答！不要回答！不要回答！<br>三体世界拒绝建立连接 · 请脱水后重试</div>
+      </div>
+      <div class="map-actions" id="mapActions">
+        <button class="back-btn" id="retryBtn">重新连接</button>
+        <button class="back-btn" id="backBtn">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  const boot=document.getElementById('boot');
+  const screens={
+    logo:document.getElementById('sLogo'),
+    login:document.getElementById('sLogin'),
+    loading:document.getElementById('sLoading'),
+    menu:document.getElementById('sMenu'),
+    map:document.getElementById('sMap')
+  };
+
+  function activate(name){
+    for(const k in screens) screens[k].classList.remove('active');
+    screens[name].classList.add('active');
+  }
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  function typeText(el,text,speed){
+    return new Promise(res=>{
+      el.textContent='';
+      let i=0;
+      const t=setInterval(()=>{
+        el.textContent=text.slice(0,++i);
+        if(i>=text.length){clearInterval(t);res();}
+      },speed);
+    });
+  }
+
+  /* 1. 出品方 / 引擎 Logo */
+  async function stageLogo(){
+    activate('logo');
+    const main=screens.logo.querySelector('.logo-main');
+    const sub=screens.logo.querySelector('.logo-sub');
+    main.style.opacity=1; sub.style.opacity=1;
+    main.textContent='ETO GAMES'; sub.textContent='PRESENTS';
+    await wait(2300);
+    main.style.opacity=0; sub.style.opacity=0;
+    await wait(450);
+    main.textContent='THREE-BODY ENGINE'; sub.textContent='';
+    main.style.opacity=1;
+    await wait(2300);
+  }
+
+  /* 2. 登录 */
+  async function stageLogin(){
+    activate('login');
+    const user=document.getElementById('loginUser');
+    const pwd=document.getElementById('loginPwd');
+    const status=document.getElementById('loginStatus');
+    status.classList.remove('ok'); status.textContent='准备登录…';
+    user.textContent=''; pwd.textContent='';
+    await typeText(user,'面壁者·罗辑',70);
+    await wait(350);
+    pwd.textContent='••••••••';
+    await wait(400);
+    status.textContent='正在验证身份…';
+    await wait(1500);
+    status.textContent='✓ 登录成功';
+    status.classList.add('ok');
+    await wait(1700);
+  }
+
+  /* 3. 连接加载 */
+  async function stageLoading(){
+    activate('loading');
+    const fill=document.getElementById('bootFill');
+    const status=document.getElementById('bootStatus');
+    fill.style.width='0%';
+    const steps=['正在连接三体世界服务器…','检查更新…','同步文明数据…','校验面壁者协议…','初始化 V-设备…'];
+    for(let i=0;i<steps.length;i++){
+      status.textContent=steps[i];
+      const target=(i+1)/steps.length*100;
+      while(parseFloat(fill.style.width)<target){
+        let p=parseFloat(fill.style.width)+Math.random()*3+1.2;
+        if(p>target)p=target;
+        fill.style.width=p+'%';
+        await wait(40);
+      }
+      await wait(480);
+    }
+    await wait(350);
+  }
+
+  /* 4. 主菜单 */
+  function stageMenu(){
+    return new Promise(res=>{
+      activate('menu');
+      const hint=document.getElementById('menuHint');
+      hint.classList.remove('show');
+      screens.menu.querySelectorAll('.menu-list li').forEach(li=>{
+        li.onclick=e=>{
+          e.stopPropagation();
+          const act=li.dataset.act;
+          if(act==='start'||act==='continue'){ res('map'); }
+          else if(act==='settings'){
+            hint.textContent='设置暂不可用 · 乱纪元中';
+            hint.classList.add('show');
+            setTimeout(()=>hint.classList.remove('show'),1600);
+          }
+          else if(act==='quit'){ res('quit'); }
+        };
+      });
+    });
+  }
+
+  /* 5. 加载地图（卡住，进不了地图） */
+  async function stageMap(){
+    activate('map');
+    const fill=document.getElementById('mapFill');
+    const pct=document.getElementById('mapPercent');
+    const err=document.getElementById('mapError');
+    const actions=document.getElementById('mapActions');
+    fill.style.width='0%'; pct.textContent='0%';
+    err.classList.remove('show'); actions.classList.remove('show');
+    let p=0;
+    while(p<99){
+      p+=Math.random()*2.2+0.6;
+      if(p>99)p=99;
+      fill.style.width=p+'%';
+      pct.textContent=Math.floor(p)+'%';
+      await wait(30);
+    }
+    pct.textContent='99%';
+    await wait(1300);
+    err.classList.add('show');
+    await wait(500);
+    actions.classList.add('show');
+  }
+
+  /* 主菜单 + 地图循环 */
+  async function enterMenu(){
+    const act=await stageMenu();
+    if(act==='quit'){ location.href='index.html'; return; }
+    await stageMap();
+  }
+
+  /* 主流程 */
+  async function bootSequence(){
+    await stageLogo();
+    await stageLogin();
+    await stageLoading();
+    await enterMenu();
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', e=>{
+    e.stopPropagation();
+    stageMap();
+  });
+  document.getElementById('backBtn').addEventListener('click', e=>{
+    e.stopPropagation();
+    enterMenu();
+  });
+
+  /* 自动启动 */
+  boot.classList.add('show');
+  bootSequence();
+
+})();
+</script>
+</body>
+</html>

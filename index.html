@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三体游戏 · 启动画面</title>
+<style>
+  :root{
+    --bg:#010207;
+    --fg:#e9e6df;
+    --fg-dim:#878d99;
+    --fg-faint:#565d6a;
+    --line:rgba(255,255,255,.08);
+    --warn:#b87a68;
+    --radius:12px;
+    --font-cn:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+    --font-mono:"Consolas","SF Mono","Cascadia Code",ui-monospace,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:var(--font-cn);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+  }
+
+  #bg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+
+  .vignette{
+    position:fixed;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,.52) 86%, rgba(0,0,0,.78) 100%);
+  }
+
+  .blackout{
+    position:fixed;inset:0;z-index:15;background:#000;
+    opacity:0;pointer-events:none;transition:opacity .45s ease;
+  }
+  .blackout.show{opacity:1}
+
+  /* ---------- 顶部标识 ---------- */
+  .top-tag{
+    position:fixed;top:34px;left:0;right:0;z-index:6;text-align:center;
+    font-family:var(--font-mono);font-size:11px;letter-spacing:.5em;text-indent:.5em;
+    color:var(--fg-faint);pointer-events:none;
+    animation:fadeIn 1.2s .25s backwards;
+  }
+
+  /* ---------- 中心 ---------- */
+  .center{
+    position:fixed;inset:0;z-index:7;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:0 24px;
+  }
+  .title{
+    font-size:clamp(44px,16vw,172px);
+    font-weight:700;letter-spacing:.06em;line-height:1;
+    color:var(--fg);
+    animation:titleIn .9s .05s cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  .sub{
+    margin-top:26px;font-size:14px;letter-spacing:.28em;text-indent:.28em;
+    color:var(--fg-dim);font-family:var(--font-mono);
+    animation:titleIn .9s .18s cubic-bezier(.2,.7,.2,1) backwards;
+  }
+  .sub #eraText{transition:color 1.2s}
+  .sub #eraText.chaos{color:var(--warn)}
+
+  .load-wrap{width:min(300px,56vw);margin-top:46px;transition:opacity 1s;animation:rise 1s .32s cubic-bezier(.2,.7,.2,1) backwards}
+  .load{height:2px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+  .load-fill{height:100%;width:0;background:linear-gradient(90deg,rgba(255,255,255,.18),var(--fg));border-radius:999px;transition:width .14s linear}
+  .load-status{
+    margin-top:14px;font-size:11px;letter-spacing:.2em;color:var(--fg-faint);
+    font-family:var(--font-mono);min-height:16px;transition:opacity .3s;
+  }
+  .load-wrap.done{opacity:0}
+
+  .press-start{
+    margin-top:44px;display:flex;flex-direction:column;align-items:center;gap:9px;
+    opacity:0;transform:translateY(14px);pointer-events:none;
+    transition:opacity .8s .2s ease,transform .8s .2s cubic-bezier(.2,.7,.2,1);
+  }
+  .press-start .cn{font-size:15px;letter-spacing:.32em;text-indent:.32em;color:var(--fg-dim);font-family:var(--font-cn)}
+  .press-start .en{font-size:10px;letter-spacing:.42em;text-indent:.42em;color:var(--fg-faint);font-family:var(--font-mono)}
+  .press-start.show{
+    opacity:1;transform:none;
+    animation:breathe 2.8s ease-in-out 1.3s infinite;
+  }
+
+  /* ---------- 底部 ---------- */
+  .quote{
+    position:fixed;bottom:56px;left:50%;transform:translateX(-50%);z-index:6;
+    font-size:13px;letter-spacing:.18em;color:var(--fg-faint);pointer-events:none;
+    transition:opacity .9s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;
+    animation:fadeIn 1.2s .5s backwards;
+  }
+  .credit{
+    position:fixed;bottom:24px;right:34px;z-index:6;
+    font-size:11px;letter-spacing:.06em;color:var(--fg-faint);opacity:.7;pointer-events:none;
+    animation:fadeIn 1.2s .6s backwards;
+  }
+
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes titleIn{from{opacity:0;transform:translateY(22px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes rise{from{transform:translateY(16px)}to{transform:none}}
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.3}}
+
+  @media (max-width:640px){
+    .top-tag{letter-spacing:.3em}
+    .title{letter-spacing:.02em}
+    .sub{letter-spacing:.18em}
+  }
+  @media (orientation:landscape){
+    .title{font-size:clamp(32px,16vh,130px)}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .title{font-size:clamp(26px,14vh,100px)}
+    .top-tag{top:18px}
+    .sub{margin-top:12px}
+    .load-wrap{margin-top:22px}
+    .press-start{margin-top:26px}
+    .quote{bottom:16px}
+    .credit{bottom:12px}
+  }
+</style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="vignette"></div>
+
+  <div class="top-tag">THREE-BODY</div>
+
+  <div class="center">
+    <h1 class="title">三体游戏</h1>
+    <div class="sub">第 <span id="civNo">184</span> 号文明 · <span id="eraText">恒纪元</span></div>
+
+    <div class="load-wrap" id="loadWrap">
+      <div class="load"><div class="load-fill" id="loadFill"></div></div>
+      <div class="load-status" id="loadStatus">正在接入</div>
+    </div>
+
+    <div class="press-start" id="pressStart">
+      <span class="cn">按任意键开始</span>
+      <span class="en">PRESS ANY KEY TO START</span>
+    </div>
+  </div>
+
+  <div class="quote" id="quote">“给岁月以文明，而不是给文明以岁月。”</div>
+  <div class="credit">灵感源自刘慈欣《三体》</div>
+
+  <div class="blackout" id="blackout"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= 画布 ================= */
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ================= 星空（远层细密 / 近层柔亮，无星芒） ================= */
+  const farStars = [], nearStars = [];
+  function makeStars(){
+    farStars.length = 0; nearStars.length = 0;
+    const nFar = Math.floor((W * H) / 2600);
+    for(let i=0;i<nFar;i++){
+      farStars.push({
+        x:Math.random(), y:Math.random(),
+        r:Math.random()*.6 + .2,
+        base:Math.random()*.3 + .08,
+        sp:Math.random()*.5 + .15,
+        ph:Math.random()*Math.PI*2
+      });
+    }
+    const nNear = Math.floor(Math.min(W,H)/64);
+    for(let i=0;i<nNear;i++){
+      nearStars.push({
+        x:Math.random(), y:Math.random(),
+        r:Math.random()*.9 + .8,
+        base:Math.random()*.4 + .3,
+        sp:Math.random()*.5 + .25,
+        ph:Math.random()*Math.PI*2
+      });
+    }
+  }
+  makeStars();
+  window.addEventListener('resize', makeStars);
+
+  /* 极淡星云（低饱和，营造星际尘埃） */
+  const nebulas = [
+    {x:.20,y:.22,r:.55,c:'rgba(30,40,64,.09)'},
+    {x:.80,y:.30,r:.6, c:'rgba(52,44,60,.07)'},
+    {x:.48,y:.82,r:.6, c:'rgba(42,38,46,.06)'},
+    {x:.5,y:.5, r:1.0,c:'rgba(18,22,38,.05)'}
+  ];
+
+  /* ================= 三体模拟（真实恒星色温） ================= */
+  const G = 1.0, SOFT = 0.06, DT = 0.0035, SUB = 3;
+  const bodies = [
+    { x:.62, y:0.0, vx:.30, vy:.20, mass:1.0, r:14, c:'#f2e8d4' }, /* 白热 */
+    { x:-.32,y:.52, vx:-.20,vy:.32, mass:0.8, r:12, c:'#e0b276' }, /* 橙黄 */
+    { x:-.30,y:-.52,vx:-.10,vy:-.52,mass:1.2, r:16, c:'#cd8a66' }  /* 红橙 */
+  ];
+
+  (function init(){
+    let cx=0,cy=0,M=0;
+    bodies.forEach(b=>{cx+=b.x*b.mass;cy+=b.y*b.mass;M+=b.mass});
+    cx/=M; cy/=M;
+    let px=0,py=0;
+    bodies.forEach(b=>{b.x-=cx;b.y-=cy;px+=b.vx*b.mass;py+=b.vy*b.mass});
+    px/=M; py/=M;
+    bodies.forEach(b=>{b.vx-=px;b.vy-=py;b.trail=[]});
+  })();
+
+  function step(){
+    for(let s=0;s<SUB;s++){
+      const ax=[0,0,0], ay=[0,0,0];
+      for(let i=0;i<3;i++){
+        for(let j=i+1;j<3;j++){
+          const dx=bodies[j].x-bodies[i].x, dy=bodies[j].y-bodies[i].y;
+          const r2=dx*dx+dy*dy+SOFT*SOFT;
+          const r=Math.sqrt(r2), f=G/(r2*r);
+          const fx=dx*f, fy=dy*f;
+          ax[i]+=fx*bodies[j].mass; ay[i]+=fy*bodies[j].mass;
+          ax[j]-=fx*bodies[i].mass; ay[j]-=fy*bodies[i].mass;
+        }
+      }
+      for(let i=0;i<3;i++){
+        bodies[i].vx+=ax[i]*DT; bodies[i].vy+=ay[i]*DT;
+        bodies[i].x+=bodies[i].vx*DT; bodies[i].y+=bodies[i].vy*DT;
+      }
+    }
+  }
+
+  function eraState(){
+    let minD=Infinity;
+    for(let i=0;i<3;i++) for(let j=i+1;j<3;j++){
+      const d=Math.hypot(bodies[i].x-bodies[j].x,bodies[i].y-bodies[j].y);
+      minD=Math.min(minD,d);
+    }
+    return (minD < 0.6) ? 'chaos' : 'stable';
+  }
+
+  /* ================= 渲染 ================= */
+  const eraTextEl = document.getElementById('eraText');
+
+  function drawSun(x, y, b){
+    // 极淡外层暖晕
+    let g = ctx.createRadialGradient(x,y,0,x,y,b.r*18);
+    g.addColorStop(0, b.c+'0c');
+    g.addColorStop(1, 'transparent');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,b.r*18,0,Math.PI*2); ctx.fill();
+    // 中层光晕
+    g = ctx.createRadialGradient(x,y,0,x,y,b.r*7);
+    g.addColorStop(0, b.c+'24');
+    g.addColorStop(1, 'transparent');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,b.r*7,0,Math.PI*2); ctx.fill();
+    // 核心（白热中心）
+    g = ctx.createRadialGradient(x-b.r*.18,y-b.r*.18,b.r*.08,x,y,b.r);
+    g.addColorStop(0,'#ffffff');
+    g.addColorStop(.5,b.c);
+    g.addColorStop(1,b.c+'00');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,b.r,0,Math.PI*2); ctx.fill();
+  }
+
+  function draw(t){
+    ctx.clearRect(0,0,W,H);
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'#020309');
+    grad.addColorStop(.5,'#010207');
+    grad.addColorStop(1,'#020208');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,W,H);
+
+    nebulas.forEach(nb=>{
+      const g=ctx.createRadialGradient(nb.x*W,nb.y*H,0,nb.x*W,nb.y*H,nb.r*Math.max(W,H));
+      g.addColorStop(0,nb.c); g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    });
+
+    for(const s of farStars){
+      const a=s.base*(0.5+0.5*Math.sin(t*s.sp+s.ph));
+      ctx.fillStyle='rgba(186,193,209,'+a.toFixed(3)+')';
+      ctx.fillRect(s.x*W, s.y*H, s.r, s.r);
+    }
+    for(const s of nearStars){
+      const px=s.x*W, py=s.y*H;
+      const a=s.base*(0.55+0.45*Math.sin(t*s.sp+s.ph));
+      const g=ctx.createRadialGradient(px,py,0,px,py,s.r*5);
+      g.addColorStop(0,'rgba(226,224,214,'+(a*.5).toFixed(3)+')');
+      g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(px,py,s.r*5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(234,232,224,'+a.toFixed(3)+')';
+      ctx.beginPath(); ctx.arc(px,py,s.r,0,Math.PI*2); ctx.fill();
+    }
+
+    const scale = Math.min(W,H)/3.2;
+    const cx = W/2, cy = H/2;
+    const px = b => cx + b.x*scale;
+    const py = b => cy + b.y*scale;
+
+    bodies.forEach(b=>{
+      const T=b.trail;
+      for(let i=0;i<T.length;i++){
+        const a=(i/T.length)*0.07;
+        const rr=b.r*0.3*(i/T.length)+0.4;
+        ctx.fillStyle=b.c;
+        ctx.globalAlpha=a;
+        ctx.beginPath();
+        ctx.arc(px({x:T[i].x,y:0}), py({x:0,y:T[i].y}), rr, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      drawSun(px(b), py(b), b);
+    });
+
+    if(eraState()==='chaos'){
+      eraTextEl.textContent='乱纪元';
+      eraTextEl.classList.add('chaos');
+    }else{
+      eraTextEl.textContent='恒纪元';
+      eraTextEl.classList.remove('chaos');
+    }
+  }
+
+  function loop(t){
+    step();
+    bodies.forEach(b=>{
+      b.trail.push({x:b.x,y:b.y});
+      if(b.trail.length>40) b.trail.shift();
+    });
+    draw(t/1000);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ================= 加载 ================= */
+  const loadFill=document.getElementById('loadFill');
+  const loadStatus=document.getElementById('loadStatus');
+  const loadWrap=document.getElementById('loadWrap');
+  const pressStart=document.getElementById('pressStart');
+
+  const statuses=['正在接入','校准恒星轨道','定位文明坐标','同步神经接口','就绪'];
+
+  let progress=0, statusIdx=0;
+  const textTimer=setInterval(()=>{
+    loadStatus.style.opacity=0;
+    setTimeout(()=>{
+      statusIdx=Math.min(statusIdx+1,statuses.length-1);
+      loadStatus.textContent=statuses[statusIdx];
+      loadStatus.style.opacity=1;
+    },200);
+  },880);
+
+  const loadTimer=setInterval(()=>{
+    progress += 0.9 + Math.random()*0.7;
+    if(progress>=100){
+      progress=100;
+      clearInterval(loadTimer);
+      clearInterval(textTimer);
+      loadFill.style.width='100%';
+      setTimeout(()=>{
+        loadWrap.classList.add('done');
+        pressStart.classList.add('show');
+      },500);
+    }
+    loadFill.style.width=progress+'%';
+  },30);
+
+  /* ================= 名言 ================= */
+  const quotes=[
+    '“给岁月以文明，而不是给文明以岁月。”',
+    '“毁灭你，与你何干。”',
+    '“宇宙就是一座黑暗森林，每个文明都是带枪的猎人。”',
+    '“弱小和无知不是生存的障碍，傲慢才是。”',
+    '“主不在乎。”'
+  ];
+  const quoteEl=document.getElementById('quote');
+  let qIdx=0;
+  setInterval(()=>{
+    quoteEl.style.opacity=0;
+    setTimeout(()=>{
+      qIdx=(qIdx+1)%quotes.length;
+      quoteEl.textContent=quotes[qIdx];
+      quoteEl.style.opacity=1;
+    },900);
+  },8000);
+
+  /* ================= 开始 ================= */
+  const blackout=document.getElementById('blackout');
+  let _entered=false;
+  function onEnter(){
+    if(_entered || progress<100) return;
+    _entered=true;
+    blackout.classList.add('show');
+    setTimeout(()=>{
+      location.href='game.html';
+    },450);
+  }
+  document.addEventListener('click', onEnter);
+  document.addEventListener('pointerdown', onEnter);
+  document.addEventListener('keydown', onEnter);
+
+})();
+</script>
+</body>
+</html>
